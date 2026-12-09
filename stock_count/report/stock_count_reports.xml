@@ -46,12 +46,13 @@
                                 <table class="table table-sm o_main_table">
                                     <thead>
                                         <tr>
-                                            <th style="width:22%">Código</th>
+                                            <th t-att-style="'width:22%' if doc.blind else 'width:18%'">Código</th>
                                             <th>Producto</th>
                                             <th style="width:12%">Lote</th>
                                             <th style="width:8%">UdM</th>
+                                            <th t-if="not doc.blind" style="width:11%" class="text-end">Cantidad sistema</th>
                                             <th style="width:14%" class="text-center">Cantidad contada</th>
-                                            <th style="width:18%">Observaciones</th>
+                                            <th t-att-style="'width:18%' if doc.blind else 'width:13%'">Observaciones</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -63,6 +64,10 @@
                                             <td><span t-out="line.product_id.with_context(display_default_code=False).display_name"/></td>
                                             <td><span t-out="line.lot_id.name or ''"/></td>
                                             <td><span t-out="line.product_uom_id.name"/></td>
+                                            <td t-if="not doc.blind" class="text-end">
+                                                <span t-out="line.qty_theoretical"/>
+                                                <div t-if="line.count_units and line.theoretical_breakdown" style="font-size:8px; color:#555" t-out="line.theoretical_breakdown"/>
+                                            </td>
                                             <td style="border:1px solid #999; height:28px; vertical-align:bottom">
                                                 <div t-if="line.count_units" class="d-flex justify-content-between" style="font-size:8px; color:#555">
                                                     <t t-foreach="line.count_units" t-as="unit"><span t-out="unit['name']"/></t>

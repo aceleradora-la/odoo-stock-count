@@ -45,7 +45,8 @@ En el recuento se define:
 puede confirmar si otro recuento activo ya cubre el mismo producto en la misma ubicación.
 Un recuento confirmado todavía no bloquea movimientos: se puede repartir con el
 depósito trabajando. Con conteo ciego la hoja de conteo se imprime desde la
-confirmación; sin conteo ciego, recién con el conteo iniciado.
+confirmación. Sin conteo ciego la hoja muestra la cantidad del sistema, que se toma al
+iniciar: se imprime recién con el conteo iniciado.
 
 **Iniciar conteo** toma la cantidad del sistema de ese momento como teórico y empieza el
 bloqueo de movimientos. Si el stock cambió desde la confirmación, las líneas se ponen al
@@ -182,13 +183,14 @@ Con todas las líneas aprobadas u omitidas el recuento se valida solo; también 
 
 Con *Conteo ciego* activo en los ajustes de Inventario, el contador no ve la cantidad del
 sistema, la diferencia ni su valor en ninguna pantalla, exportación, filtro o agrupación,
-ni el stock de los productos en recuento. El supervisor ve todo.
+ni el stock de los productos en recuento. La hoja de conteo tampoco la imprime. El
+supervisor ve todo.
 
 ## Reportes
 
 | Reporte | Contenido |
 |---|---|
-| Hoja de conteo (PDF) | Por contador y ubicación, con códigos de barras, nombre de la variante y columna para anotar. No muestra la cantidad del sistema |
+| Hoja de conteo (PDF) | Por contador y ubicación, con códigos de barras, nombre de la variante y columna para anotar. Sin conteo ciego agrega la columna *Cantidad sistema* |
 | Informe de diferencias (PDF) | A4 apaisado. Líneas con diferencia ordenadas por valor: sistema, primer y segundo conteo, porcentaje, valor, motivo y contador |
 | Exportar Excel | Todas las líneas del recuento |
 | Análisis de recuentos | Tabla dinámica y gráfico por ubicación, depósito, producto, categoría, motivo, contador y mes |
