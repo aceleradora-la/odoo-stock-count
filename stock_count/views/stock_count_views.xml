@@ -16,7 +16,7 @@
                     <button name="action_accept_first_counts" type="object" string="Aceptar 1er conteo sin recontar" invisible="state != 'review' or recount_count == 0" groups="stock_count.group_stock_count_manager" confirm="Las líneas en reconteo se aprobarán con el primer conteo, sin segundo conteo. ¿Continuar?"/>
                     <button name="%(stock_count.action_stock_count_assign)d" type="action" string="Repartir líneas" invisible="state not in ('ready', 'counting', 'review')" groups="stock_count.group_stock_count_manager" context="{'default_count_id': id}"/>
                     <button name="%(stock_count.action_stock_count_add_product)d" type="action" string="Producto no esperado" invisible="state not in ('ready', 'counting', 'review')" context="{'default_count_id': id}"/>
-                    <button name="%(stock_count.action_report_count_sheet)d" type="action" string="Imprimir hoja de conteo" invisible="state not in ('ready', 'counting')"/>
+                    <button name="%(stock_count.action_report_count_sheet)d" type="action" string="Imprimir hoja de conteo" invisible="state not in ('ready', 'counting') or (state == 'ready' and not blind)"/>
                     <button name="%(stock_count.action_report_count_diff)d" type="action" string="Informe de diferencias" invisible="state not in ('review', 'done')" groups="stock_count.group_stock_count_manager"/>
                     <button name="action_export_xlsx" type="object" string="Exportar Excel" invisible="state not in ('review', 'done')" groups="stock_count.group_stock_count_manager"/>
                     <button name="action_draft" type="object" string="Volver a borrador" invisible="state not in ('ready', 'cancel')" groups="stock_count.group_stock_count_manager"/>

@@ -30,8 +30,9 @@ genera los ajustes de inventario. Para Odoo Community y Enterprise.
    lista, una categoría o lotes), el supervisor, los contadores y el modo de bloqueo. El
    recuento toma un número `RC/AAAA/00001`.
 2. **Confirmar.** El recuento genera una línea por cada producto, lote, paquete y
-   propietario en stock dentro del alcance. Ya se puede repartir entre los contadores e
-   imprimir la hoja de conteo; los movimientos todavía no se bloquean.
+   propietario en stock dentro del alcance. Ya se puede repartir entre los contadores;
+   los movimientos todavía no se bloquean. Con conteo ciego también se puede imprimir la
+   hoja de conteo; sin conteo ciego, la hoja se imprime después de iniciar.
 3. **Contar.** Al iniciar el conteo (botón *Iniciar conteo* o la primera cantidad
    cargada) el recuento toma la cantidad del sistema de ese momento y los movimientos de
    esos productos en esas ubicaciones quedan controlados según el modo de bloqueo. Cada

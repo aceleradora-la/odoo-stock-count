@@ -2,6 +2,7 @@ import base64
 import io
 import zipfile
 
+from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -99,6 +100,9 @@ class TestStockCountReports(TransactionCase):
         count = self._create_count()
         count.action_confirm()
         count.line_ids.write({"assigned_user_id": self.counter.id})
+        with self.assertRaises(UserError, msg="sin conteo ciego se imprime al iniciar"):
+            self._render("stock_count.report_count_sheet", count)
+        count.action_start()
         html = self._render("stock_count.report_count_sheet", count)
         self.assertIn("Hoja de conteo", html)
         self.assertIn(count.name, html)
@@ -110,6 +114,56 @@ class TestStockCountReports(TransactionCase):
         self.assertIn("LOC-R", html)
         self.assertIn("Cantidad contada", html)
         self.assertNotIn("100.0", html, "la hoja de conteo nunca muestra el teórico")
+
+    def test_blind_count_sheet_prints_once_confirmed(self):
+        self.company.stock_count_blind = True
+        count = self._create_count()
+        count.action_confirm()
+        html = self._render("stock_count.report_count_sheet", count)
+        self.assertIn("Tornillo M8", html)
+
+    def test_count_sheet_and_excel_show_the_variant_name(self):
+        attribute = self.env["product.attribute"].create(
+            {
+                "name": "Color",
+                "create_variant": "always",
+                "value_ids": [(0, 0, {"name": "Rojo"}), (0, 0, {"name": "Azul"})],
+            }
+        )
+        template = self.env["product.template"].create(
+            {
+                "name": "Pallet",
+                "type": "consu",
+                "is_storable": True,
+                "attribute_line_ids": [
+                    (
+                        0,
+                        0,
+                        {
+                            "attribute_id": attribute.id,
+                            "value_ids": [(6, 0, attribute.value_ids.ids)],
+                        },
+                    )
+                ],
+            }
+        )
+        self.assertEqual(len(template.product_variant_ids), 2)
+        for variant in template.product_variant_ids:
+            self.env["stock.quant"]._update_available_quantity(variant, self.shelf, 5.0)
+        count = self._create_count()
+        count.action_confirm()
+        count.action_start()
+        html = self._render("stock_count.report_count_sheet", count)
+        self.assertIn("Pallet (Rojo)", html)
+        self.assertIn("Pallet (Azul)", html)
+
+        count.action_export_xlsx()
+        attachment = self.env["ir.attachment"].search(
+            [("res_model", "=", "stock.count"), ("res_id", "=", count.id)], limit=1
+        )
+        with zipfile.ZipFile(io.BytesIO(base64.b64decode(attachment.datas))) as archive:
+            shared = archive.read("xl/sharedStrings.xml").decode()
+        self.assertIn("Pallet (Rojo)", shared)
 
     def test_diff_report_shows_differences_and_totals(self):
         count = self._applied_count()
