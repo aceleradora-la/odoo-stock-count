@@ -157,6 +157,11 @@ class TestStockCountReports(TransactionCase):
         self.assertIn("Pallet (Rojo)", html)
         self.assertIn("Pallet (Azul)", html)
 
+        # El Excel lista las líneas ya contadas
+        for line in count.line_ids.filtered(
+            lambda line: line.product_id.product_tmpl_id == template
+        ):
+            line.write({"qty_counted": 5.0})
         count.action_export_xlsx()
         attachment = self.env["ir.attachment"].search(
             [("res_model", "=", "stock.count"), ("res_id", "=", count.id)], limit=1
