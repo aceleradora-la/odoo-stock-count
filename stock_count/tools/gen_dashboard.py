@@ -330,10 +330,10 @@ NOTE_LAST = NOTE_FIRST + len(NOTES) - 1
 # ---------------------------------------------------------------- tarjetas y gráficos
 GREEN, RED = "#00A04A", "#DC6965"
 CARDS = [
-    ("kpi_recuentos", "Recuentos validados", 2, "#F1F5F4", "percentage", GREEN, RED),
+    ("kpi_recuentos", "Recuentos validados", 2, "#F1F5F4", "difference", GREEN, RED),
     ("kpi_precision", "Precisión", 5, "#EFF6FF", "difference", GREEN, RED),
-    ("kpi_sobrantes", "Sobrantes $", 6, "#EDF7F1", "percentage", RED, GREEN),
-    ("kpi_faltantes", "Faltantes $", 7, "#FCEBEB", "percentage", RED, GREEN),
+    ("kpi_sobrantes", "Sobrantes $", 6, "#EDF7F1", "difference", RED, GREEN),
+    ("kpi_faltantes", "Faltantes $", 7, "#FCEBEB", "difference", RED, GREEN),
     ("kpi_neto", "Neto $", 8, "#FFF7ED", "difference", GREEN, RED),
 ]
 figures = []

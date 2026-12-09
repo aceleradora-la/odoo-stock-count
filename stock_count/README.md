@@ -207,7 +207,7 @@ Supervisor. Lee las líneas de los recuentos validados.
 - **Filtros:** período (fecha planificada del recuento), depósito, categoría de producto y
   producto.
 - **Tarjetas:** recuentos validados, precisión, sobrantes, faltantes y neto en pesos, cada
-  una comparada con el período anterior.
+  una con su diferencia en valor contra el período anterior.
 - **Gráficos:** sobrantes y faltantes por mes, y precisión por mes.
 - **Tablas:** recuentos por mes, los 10 productos y las 10 ubicaciones con mayor
   diferencia en valor, y diferencias por motivo.

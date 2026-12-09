@@ -96,7 +96,7 @@
       },
       "background": "#F1F5F4",
       "humanize": true,
-      "baselineMode": "percentage",
+      "baselineMode": "difference",
       "baselineColorUp": "#00A04A",
       "baselineColorDown": "#DC6965",
       "chartId": "kpi_recuentos"
@@ -158,7 +158,7 @@
       },
       "background": "#EDF7F1",
       "humanize": true,
-      "baselineMode": "percentage",
+      "baselineMode": "difference",
       "baselineColorUp": "#DC6965",
       "baselineColorDown": "#00A04A",
       "chartId": "kpi_sobrantes"
@@ -189,7 +189,7 @@
       },
       "background": "#FCEBEB",
       "humanize": true,
-      "baselineMode": "percentage",
+      "baselineMode": "difference",
       "baselineColorUp": "#DC6965",
       "baselineColorDown": "#00A04A",
       "chartId": "kpi_faltantes"
