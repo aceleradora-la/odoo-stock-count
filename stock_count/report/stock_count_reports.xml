@@ -60,7 +60,7 @@
                                                 <img t-if="line.product_id.barcode" t-att-src="'/report/barcode/?barcode_type=Code128&amp;value=%s&amp;width=200&amp;height=30' % line.product_id.barcode" style="height:26px; max-width:100%"/>
                                                 <div class="small" t-out="line.product_id.default_code or line.product_id.barcode or ''"/>
                                             </td>
-                                            <td><span t-out="line.product_id.name"/></td>
+                                            <td><span t-out="line.product_id.with_context(display_default_code=False).display_name"/></td>
                                             <td><span t-out="line.lot_id.name or ''"/></td>
                                             <td><span t-out="line.product_uom_id.name"/></td>
                                             <td style="border:1px solid #999; height:28px; vertical-align:bottom">

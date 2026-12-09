@@ -109,19 +109,17 @@ class StockWarehouse(models.Model):
         PickingType = self.env["stock.picking.type"]
         IrSequenceSudo = self.env["ir.sequence"].sudo()
         for warehouse in self.filtered(lambda warehouse: not warehouse.count_type_id):
-            max_sequence = PickingType.with_context(active_test=False).search(
-                [("sequence", "!=", False)], order="sequence desc", limit=1
-            ).sequence
+            max_sequence = (
+                PickingType.with_context(active_test=False)
+                .search([("sequence", "!=", False)], order="sequence desc", limit=1)
+                .sequence
+            )
             create_data, _next = warehouse._get_picking_type_create_values(max_sequence)
             values = dict(
                 create_data["count_type_id"],
                 **warehouse._get_picking_type_update_values()["count_type_id"],
             )
-            sequence = IrSequenceSudo.create(
-                warehouse._get_sequence_values()["count_type_id"]
-            )
+            sequence = IrSequenceSudo.create(warehouse._get_sequence_values()["count_type_id"])
             color = (warehouse.in_type_id or warehouse.int_type_id).color
-            values.update(
-                warehouse_id=warehouse.id, color=color, sequence_id=sequence.id
-            )
+            values.update(warehouse_id=warehouse.id, color=color, sequence_id=sequence.id)
             warehouse.count_type_id = PickingType.create(values)

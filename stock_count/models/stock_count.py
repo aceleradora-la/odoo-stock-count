@@ -1315,6 +1315,19 @@ class StockCount(models.Model):
     # ------------------------------------------------------------------
     # Reportes
     # ------------------------------------------------------------------
+    def _check_can_print_sheet(self):
+        """Sin conteo ciego, la hoja de conteo se imprime recién con el conteo iniciado:
+        hasta ese momento las líneas y el teórico todavía se pueden actualizar."""
+        for count in self:
+            if not count.blind and count.state in ("draft", "ready"):
+                raise UserError(
+                    self.env._(
+                        "%s: sin conteo ciego, la hoja de conteo se imprime después de "
+                        "iniciar el conteo.",
+                        count.name,
+                    )
+                )
+
     def _get_sheet_groups(self):
         """Líneas para la hoja de conteo, agrupadas por contador y ubicación.
 
@@ -1436,7 +1449,7 @@ class StockCount(models.Model):
             values = [
                 (line.location_id.complete_name, None),
                 (line.product_id.default_code or "", None),
-                (line.product_id.name, None),
+                (line.product_id.with_context(display_default_code=False).display_name, None),
                 (line.lot_id.name or "", None),
                 (line.product_uom_id.name, None),
                 (line.qty_theoretical, number),

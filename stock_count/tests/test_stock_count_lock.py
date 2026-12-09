@@ -389,7 +389,11 @@ class TestStockCountLock(TransactionCase):
         """Crear el tipo Recuento que falta no pisa los demás tipos del depósito."""
         warehouse = self.warehouse
         shelf = self.env["stock.location"].create(
-            {"name": "Estante propio", "usage": "internal", "location_id": warehouse.lot_stock_id.id}
+            {
+                "name": "Estante propio",
+                "usage": "internal",
+                "location_id": warehouse.lot_stock_id.id,
+            }
         )
         in_type = warehouse.in_type_id
         in_type.default_location_dest_id = shelf
