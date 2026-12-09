@@ -96,7 +96,7 @@ class TestStockCountReports(TransactionCase):
         html = self.env["ir.actions.report"]._render_qweb_html(report_ref, count.ids)[0]
         return html.decode() if isinstance(html, bytes) else str(html)
 
-    def test_count_sheet_lists_lines_without_theoretical(self):
+    def test_count_sheet_lists_lines_with_system_quantity(self):
         count = self._create_count()
         count.action_confirm()
         count.line_ids.write({"assigned_user_id": self.counter.id})
@@ -113,7 +113,8 @@ class TestStockCountReports(TransactionCase):
         self.assertIn("barcode_type=Code128", html)
         self.assertIn("LOC-R", html)
         self.assertIn("Cantidad contada", html)
-        self.assertNotIn("100.0", html, "la hoja de conteo nunca muestra el teórico")
+        self.assertIn("Cantidad sistema", html)
+        self.assertIn("100.0", html, "sin conteo ciego la hoja muestra el teórico")
 
     def test_blind_count_sheet_prints_once_confirmed(self):
         self.company.stock_count_blind = True
@@ -121,6 +122,11 @@ class TestStockCountReports(TransactionCase):
         count.action_confirm()
         html = self._render("stock_count.report_count_sheet", count)
         self.assertIn("Tornillo M8", html)
+        self.assertNotIn("Cantidad sistema", html)
+        self.assertNotIn("100.0", html, "con conteo ciego la hoja no muestra el teórico")
+        count.action_start()
+        html = self._render("stock_count.report_count_sheet", count)
+        self.assertNotIn("100.0", html, "tampoco con el conteo iniciado")
 
     def test_count_sheet_and_excel_show_the_variant_name(self):
         attribute = self.env["product.attribute"].create(

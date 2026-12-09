@@ -1316,8 +1316,8 @@ class StockCount(models.Model):
     # Reportes
     # ------------------------------------------------------------------
     def _check_can_print_sheet(self):
-        """Sin conteo ciego, la hoja de conteo se imprime recién con el conteo iniciado:
-        hasta ese momento las líneas y el teórico todavía se pueden actualizar."""
+        """Sin conteo ciego la hoja de conteo muestra la cantidad del sistema, que se
+        toma al iniciar el conteo: recién ahí se puede imprimir."""
         for count in self:
             if not count.blind and count.state in ("draft", "ready"):
                 raise UserError(
@@ -1331,7 +1331,7 @@ class StockCount(models.Model):
     def _get_sheet_groups(self):
         """Líneas para la hoja de conteo, agrupadas por contador y ubicación.
 
-        Nunca incluye el teórico: la hoja es para contar, no para comparar.
+        Con conteo ciego la hoja no muestra el teórico; sin conteo ciego, sí.
         """
         self.ensure_one()
         groups = []
