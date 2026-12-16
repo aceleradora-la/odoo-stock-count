@@ -74,14 +74,13 @@ class TestStockCountCounter(Phase3Common, TransactionCase):
     def test_supervisor_is_notified_of_a_count_made_by_a_counter(self):
         count = self._counter_count()
         count.action_confirm()
-        lines = self.Line.with_user(self.counter).browse(count.sudo().line_ids.ids)
-        for line in lines:
-            line.write({"qty_counted": 10.0})
+        # 98 de 100: no llega al umbral de reconteo ni entra en la tolerancia
+        for product, quantity in ((self.screw, 98.0), (self.roller, 40.0), (self.paint, 36.0)):
+            line = self._line(count.sudo(), product)
+            line.with_user(self.counter).write({"qty_counted": quantity})
         self.assertEqual(count.state, "review")
-        self.assertIn(self.supervisor, count.sudo().activity_ids.user_id)
-        # 10 de 100, de 40 y de 36 se pasa del umbral: lo resuelve el supervisor
-        as_supervisor = count.with_user(self.supervisor)
-        as_supervisor.action_accept_first_counts()
+        self.assertEqual(count.sudo().activity_ids.user_id, self.supervisor)
+        count.with_user(self.supervisor).action_approve_all()
         self.assertEqual(count.state, "done")
 
     def test_counter_starts_a_count_of_the_supervisor(self):
@@ -162,14 +161,14 @@ class TestStockCountCounter(Phase3Common, TransactionCase):
         count = self._counter_count()
         count.write({"location_ids": [Command.set(self.other_shelf.ids)]})
         self.assertEqual(count.location_ids, self.other_shelf)
+        with self.assertRaises(AccessError):
+            count.unlink()
         count.action_confirm()
         with self.assertRaises(AccessError):
             count.write({"location_ids": [Command.set(self.shelf.ids)]})
         foreign = self._create_count().with_user(self.counter)
         with self.assertRaises(AccessError):
             foreign.write({"date_planned": "2026-12-31 10:00:00"})
-        with self.assertRaises(AccessError):
-            count.unlink()
 
     def test_counter_always_stays_as_counter(self):
         count = self._counter_count(counter_ids=[Command.set(self.other_counter.ids)])
@@ -189,7 +188,8 @@ class TestStockCountCounter(Phase3Common, TransactionCase):
             count.supervisor_action(count.id, "accept_all_first")
         count.sudo().line_ids.write({"state": "approved"})
         for method in ("action_apply", "action_apply_force"):
-            with self.assertRaises((AccessError, UserError)):
+            # AccessError es un UserError
+            with self.assertRaises(UserError):
                 getattr(count, method)()
         self.assertEqual(count.state, "review")
         self.assertFalse(count.sudo().move_ids)
