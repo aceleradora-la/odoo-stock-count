@@ -72,7 +72,9 @@ class TestStockCountSupervisor(Phase3Common, TransactionCase):
         exact = self._as_counter(self._line(count, self.roller)).counter_set_quantity(40.0)
         self.assertFalse(exact["recount_requested"])
         self._as_counter(self._line(count, self.paint)).counter_set_quantity(36.0)
-        # Todo contado: 99 de 100 entra en la tolerancia y el recuento se valida solo
+        # Todo contado: 99 de 100 entra en la tolerancia y al cerrar se valida
+        self.assertEqual(count.state, "counting")
+        count.action_finish_count()
         self.assertEqual(count.state, "done")
         self.assertEqual(self._qty(self.screw, self.shelf), 99.0)
 
@@ -146,6 +148,7 @@ class TestStockCountSupervisor(Phase3Common, TransactionCase):
 
         self._as_counter(self._line(count, self.roller)).counter_set_quantity(40.0)
         self._as_counter(self._line(count, self.paint)).counter_set_quantity(36.0)
+        count.action_finish_count()
         self.assertEqual(count.state, "review")
         board = self._board(count)
         self.assertEqual(board["recount_count"], 1)
@@ -172,6 +175,7 @@ class TestStockCountSupervisor(Phase3Common, TransactionCase):
         self._as_counter(screw).counter_set_quantity(97.0)  # −3 %: ni se aprueba ni se recuenta
         self._as_counter(self._line(count, self.roller)).counter_set_quantity(40.0)
         self._as_counter(self._line(count, self.paint)).counter_set_quantity(36.0)
+        count.action_finish_count()
         self.assertEqual(count.state, "review")
         board = self._board(count)
         self.assertEqual(board["approve_count"], 1)
@@ -193,6 +197,7 @@ class TestStockCountSupervisor(Phase3Common, TransactionCase):
         self._as_counter(self._line(count, self.screw)).counter_set_quantity(97.0)
         self._as_counter(self._line(count, self.roller)).counter_set_quantity(39.0)  # −2,5 %
         self._as_counter(self._line(count, self.paint)).counter_set_quantity(36.0)
+        count.action_finish_count()
         self.assertEqual(self._board(count)["approve_count"], 2)
         result = self.Count.with_user(self.supervisor).supervisor_action(count.id, "approve_all")
         self.assertEqual(result["validated"], count.name)
@@ -236,6 +241,7 @@ class TestStockCountSupervisor(Phase3Common, TransactionCase):
         self._line(count, self.screw).write({"qty_counted": 99.0})  # −1 %
         self._line(count, self.roller).write({"qty_counted": 30.0})  # −25 %
         self._line(count, self.paint, self.lot_a).write({"qty_counted": 36.0})
+        count.action_finish_count()
         return count
 
     def _activities(self, count, xmlid):
@@ -265,6 +271,7 @@ class TestStockCountSupervisor(Phase3Common, TransactionCase):
         self._as_counter(screw).counter_set_quantity(80.0)
         self._as_counter(self._line(count, self.roller)).counter_set_quantity(40.0)
         self._as_counter(self._line(count, self.paint, self.lot_a)).counter_set_quantity(36.0)
+        count.action_finish_count()
         self.assertEqual(count.state, "review")
         self.assertEqual(screw.state, "recount")
         recount = "stock_count.mail_activity_count_recount"
@@ -272,6 +279,7 @@ class TestStockCountSupervisor(Phase3Common, TransactionCase):
         self.assertEqual(activities.user_id, self.counter)
         self.assertFalse(self._activities(count, "stock_count.mail_activity_count_review"))
         self._as_counter(screw).counter_set_quantity(100.0)
+        count.action_finish_count()
         self.assertEqual(count.state, "done")
         self.assertFalse(self._activities(count, recount))
 
@@ -307,6 +315,7 @@ class TestStockCountSupervisor(Phase3Common, TransactionCase):
         screw.write({"qty_counted": 80.0})  # −20 %: el recuento lo recontaría
         roller.write({"qty_counted": 30.0})  # −25 %: la categoría lo aprueba
         paint.write({"qty_counted": 30.0})  # −16,7 %: rige el recuento → reconteo
+        count.action_finish_count()
         self.assertEqual(count.state, "review")
         self.assertEqual(screw.state, "counted", "sin reconteo: espera al supervisor")
         self.assertEqual(roller.state, "approved")
@@ -325,6 +334,7 @@ class TestStockCountSupervisor(Phase3Common, TransactionCase):
         self.Line.with_user(self.supervisor).browse(screw.id).write({"qty_counted": 90.0})
         self._as_counter(roller).counter_set_quantity(30.0)
         self._as_counter(self._line(count, self.paint, self.lot_a)).counter_set_quantity(36.0)
+        count.action_finish_count()
         self.assertEqual(count.state, "review")
         self.assertEqual((screw.state, roller.state), ("counted", "counted"))
         return count, screw, roller
@@ -359,6 +369,7 @@ class TestStockCountSupervisor(Phase3Common, TransactionCase):
         self.Line.with_user(self.supervisor).browse(screw.id).write({"qty_counted": 80.0})
         self._as_counter(self._line(count, self.roller)).counter_set_quantity(40.0)
         self._as_counter(self._line(count, self.paint, self.lot_a)).counter_set_quantity(36.0)
+        count.action_finish_count()
         self.assertEqual(screw.state, "recount")
         with self.assertRaises(UserError):
             screw.with_user(self.supervisor).action_accept_first_count()

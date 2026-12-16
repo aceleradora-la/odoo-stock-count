@@ -141,11 +141,11 @@
                     <i class="fa fa-plus me-1"/> Producto no esperado
                 </button>
                 <button type="button" t-attf-class="o_sc_btn {{ allClosed ? 'o_sc_btn_primary' : 'o_sc_btn_secondary' }}"
-                        t-att-disabled="state.busy or !currentSummary.done" t-on-click="() => this.finish(false)">
+                        t-att-disabled="state.busy or (!currentSummary.done and currentCount.state !== 'review')" t-on-click="() => this.finish(false)">
                     <i class="fa fa-check me-1"/> Terminar conteo
                 </button>
                 <div class="o_sc_hint">
-                    <t t-if="allClosed">Todas las ubicaciones están terminadas.</t>
+                    <t t-if="allClosed">Todas las ubicaciones están terminadas. Tocá «Terminar conteo» para cerrarlo.</t>
                     <t t-else="">Si quedan productos sin cantidad, avisa antes de terminar y los registra como 0. Tocá una ubicación terminada para corregir.</t>
                 </div>
             </div>

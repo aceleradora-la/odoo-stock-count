@@ -137,6 +137,7 @@ class TestStockCountPacks(Phase3Common, TransactionCase):
         egg = count.line_ids
         line = self._as_counter(egg)
         line.counter_set_quantity(packs=10, loose=0)  # 300 de 400: −25 %
+        count.action_finish_count()
         self.assertEqual(count.state, "review")
         self.assertEqual(egg.state, "recount")
         data = egg.sudo()._counter_line_data()

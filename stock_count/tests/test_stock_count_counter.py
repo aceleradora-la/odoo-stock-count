@@ -78,10 +78,39 @@ class TestStockCountCounter(Phase3Common, TransactionCase):
         for product, quantity in ((self.screw, 98.0), (self.roller, 40.0), (self.paint, 36.0)):
             line = self._line(count.sudo(), product)
             line.with_user(self.counter).write({"qty_counted": quantity})
+        count.action_finish_count()
         self.assertEqual(count.state, "review")
         self.assertEqual(count.sudo().activity_ids.user_id, self.supervisor)
         count.with_user(self.supervisor).action_approve_all()
         self.assertEqual(count.state, "done")
+
+    def test_saving_quantities_does_not_close_the_count(self):
+        count = self._counter_count()
+        count.action_confirm()
+        lines = self.Line.with_user(self.counter).browse(count.sudo().line_ids.ids)
+        first = lines[0]
+        first.write({"qty_counted": first.sudo().qty_theoretical})
+        with self.assertRaises(UserError, msg="faltan líneas"):
+            count.action_finish_count()
+        for line in lines[1:]:
+            line.write({"qty_counted": line.sudo().qty_theoretical})
+        self.assertEqual(count.state, "counting", "guardar no valida")
+        self.assertTrue(count.can_finish)
+        result = count.action_finish_count()
+        self.assertEqual(result["params"]["type"], "success")
+        self.assertEqual(count.state, "done")
+        self.assertFalse(count.can_finish)
+
+    def test_the_app_closes_only_when_finishing_the_whole_count(self):
+        count = self._counter_count()
+        count.action_confirm()
+        Line = self.Line.with_user(self.counter)
+        for line in Line.browse(count.sudo().line_ids.ids):
+            line.counter_set_quantity(line.sudo().qty_theoretical)
+        Line.counter_finish(count.id, self.shelf.id, True)
+        self.assertEqual(count.state, "counting", "terminar una ubicación no cierra")
+        result = Line.counter_finish(count.id, False, False)
+        self.assertEqual(result["state"], "done")
 
     def test_counter_starts_a_count_of_the_supervisor(self):
         count = self._create_count()
@@ -181,6 +210,7 @@ class TestStockCountCounter(Phase3Common, TransactionCase):
         count.action_confirm()
         for line in self.Line.with_user(self.counter).browse(count.sudo().line_ids.ids):
             line.write({"qty_counted": 10.0})
+        count.action_finish_count()
         self.assertEqual(count.state, "review")
         with self.assertRaises(UserError):
             count.action_accept_first_counts()

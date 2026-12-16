@@ -1187,7 +1187,8 @@ export class StockCountCounter extends Component {
                 return;
             }
         }
-        if (!this.currentCount || result.state === "done") {
+        const closed = !locationOnly && result.state === "review" && !result.recount;
+        if (!this.currentCount || result.state === "done" || closed) {
             this.notification.add(
                 result.state === "done"
                     ? _t("%s: conteo terminado y validado.", name)
@@ -1211,6 +1212,11 @@ export class StockCountCounter extends Component {
                 ),
                 { type: "info", sticky: true }
             );
+        } else if (locationOnly && !result.remaining) {
+            this.notification.add(_t("Ya está todo contado. Tocá «Terminar conteo» para cerrarlo."), {
+                type: "info",
+                sticky: true,
+            });
         }
         this.backToCount();
     }

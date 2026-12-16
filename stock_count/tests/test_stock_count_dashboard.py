@@ -27,6 +27,7 @@ class TestStockCountDashboard(Phase3Common, TransactionCase):
         self._line(count, self.screw).write({"qty_counted": 99.0})  # −1 %: dentro de tolerancia
         self._line(count, self.roller).write({"qty_counted": 45.0})  # +12,5 %: sobrante
         self._line(count, self.paint, self.lot_a).write({"qty_counted": 36.0})
+        count.action_finish_count()
         self._line(count, self.roller).with_user(self.supervisor).action_approve()
         self.assertEqual(count.state, "done")
         return count

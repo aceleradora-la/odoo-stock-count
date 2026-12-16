@@ -234,6 +234,11 @@ class StockCount(models.Model):
         "un contador, los que creó.",
     )
 
+    can_finish = fields.Boolean(
+        compute="_compute_can_finish",
+        help="Queda el conteo por cerrar: se muestra el botón Validar.",
+    )
+
     # ------------------------------------------------------------------
     # Defaults y cómputos
     # ------------------------------------------------------------------
@@ -336,6 +341,17 @@ class StockCount(models.Model):
         for count in self:
             saved = count._origin
             count.can_prepare = is_manager or not saved or saved.create_uid == self.env.user
+
+    @api.depends("state", "line_ids.state")
+    def _compute_can_finish(self):
+        """En conteo siempre; en revisión, cuando ya no queda nada por resolver (el
+        segundo conteo entró en la tolerancia y falta cerrar)."""
+        for count in self:
+            if count.state == "review":
+                states = set(count.sudo().line_ids.mapped("state"))
+                count.can_finish = not states & {"pending", "recount", "counted"}
+            else:
+                count.can_finish = count.state == "counting"
 
     @api.depends("move_ids")
     def _compute_move_count(self):
@@ -920,9 +936,65 @@ class StockCount(models.Model):
                 else:
                     count.activity_unlink([recount_type], user_id=user.id)
 
+    def action_finish_count(self):
+        """Botón Validar: cierra el conteo. Cargar y guardar cantidades no lo hace, para
+        poder revisar y corregir antes de que se generen los ajustes."""
+        self._check_state(("counting", "review", "done"), self.env._("validar"))
+        counts = self._with_counter_rights()
+        for count in counts.filtered(lambda count: count.state == "counting"):
+            left = count.line_ids.filtered(lambda line: line.state in ("pending", "recount"))
+            if left:
+                raise UserError(
+                    self.env._(
+                        "Faltan %s líneas por contar. Cargá la cantidad (0 si no hay) y "
+                        "volvé a validar.",
+                        len(left),
+                    )
+                )
+        counts._close_if_complete()
+        return counts[:1]._finish_notification()
+
+    def _close_if_complete(self):
+        """Pasa a revisión, o valida, lo que ya está completo. Si falta contar o queda algo
+        para el supervisor, lo deja como está."""
+        self.check_access("read")
+        for count in self.sudo():
+            if count.state == "review":
+                count._try_auto_validate()
+            else:
+                count._auto_review()
+
+    def _finish_notification(self):
+        """Qué pasó al cerrar el conteo."""
+        recount = len(self.line_ids.filtered(lambda line: line.state == "recount"))
+        if self.state == "done":
+            kind = "success"
+            message = self.env._("%s: conteo terminado y validado.", self.name)
+        elif recount:
+            kind = "warning"
+            message = self.env._(
+                "%(name)s: quedan %(n)s líneas para contar de nuevo. Cargá el segundo conteo "
+                "y volvé a validar.",
+                name=self.name,
+                n=recount,
+            )
+        else:
+            kind = "info"
+            message = self.env._(
+                "%s: conteo terminado. Quedó en revisión para el supervisor.", self.name
+            )
+        return {
+            "type": "ir.actions.client",
+            "tag": "display_notification",
+            "params": {
+                "message": message,
+                "type": kind,
+                "next": {"type": "ir.actions.act_window_close"},
+            },
+        }
+
     def _auto_review(self):
-        """Sin líneas pendientes ni en reconteo, el recuento en conteo pasa solo a
-        revisión."""
+        """Sin líneas pendientes ni en reconteo, el recuento en conteo pasa a revisión."""
         Line = self.env["stock.count.line"].sudo()
         for count in self.filtered(lambda count: count.state == "counting"):
             left = Line.search_count(
@@ -998,8 +1070,7 @@ class StockCount(models.Model):
     def action_to_review(self):
         """En conteo → En revisión: aprueba lo tolerable y manda a reconteo lo que se pasa.
 
-        Se dispara sola al cargar la última línea; el botón queda para cuando se quiere
-        pasar a revisión omitiendo lo que falta.
+        La llama el cierre del conteo (Validar o Terminar conteo).
         """
         already = self.filtered(lambda count: count.state in ("review", "done"))
         self._check_state(("counting", "review", "done"), self.env._("enviar a revisión"))

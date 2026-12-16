@@ -105,6 +105,7 @@ class TestStockCountReviewFixes(Phase3Common, TransactionCase):
         line = count.line_ids
         self.assertEqual(line.unit_cost, 800.0)
         line.write({"qty_counted": 38.0})  # −5 %: espera al supervisor
+        count.action_finish_count()
         self.assertEqual(line.state, "counted")
         self.assertAlmostEqual(line.diff_value, -1600.0)
         self.roller.standard_price = 900.0
@@ -126,6 +127,7 @@ class TestStockCountReviewFixes(Phase3Common, TransactionCase):
         cheap.action_confirm()
         cheap.action_start()
         cheap.line_ids.write({"qty_counted": 90.0})  # −10 % pero solo $ 350
+        cheap.action_finish_count()
         self.assertEqual(cheap.state, "review")
         self.assertEqual(cheap.line_ids.state, "counted", "no vale un segundo conteo")
         cheap.action_cancel()
@@ -136,6 +138,7 @@ class TestStockCountReviewFixes(Phase3Common, TransactionCase):
         dear.action_confirm()
         dear.action_start()
         dear.line_ids.write({"qty_counted": 80.0})  # −20 %, $ 700
+        dear.action_finish_count()
         self.assertEqual(dear.line_ids.state, "recount")
 
     # ------------------------------------------------------------------
@@ -199,6 +202,7 @@ class TestStockCountReviewFixes(Phase3Common, TransactionCase):
         count.action_start()
         for product, qty in ((self.screw, 97.0), (self.roller, 42.0), (self.paint, 36.0)):
             self._line(count, product).write({"qty_counted": qty})
+        count.action_finish_count()
         self.assertEqual(count.state, "done")
         self.assertEqual(len(count.move_ids), 2)
         screw, roller, paint = (

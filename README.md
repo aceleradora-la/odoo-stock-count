@@ -43,7 +43,8 @@ genera los ajustes de inventario. Para Odoo Community y Enterprise.
    segundo conteo. El segundo conteo es el que vale.
 5. **Revisar.** El supervisor ve las diferencias en unidades, porcentaje y valor, y
    aprueba, pide otro conteo, acepta el primer conteo u omite cada línea. Las líneas
-   dentro de la tolerancia se aprueban solas.
+   dentro de la tolerancia se aprueban solas. A revisión se llega cuando quien cuenta
+   cierra el conteo con **Validar** o **Terminar conteo**: guardar cantidades no lo cierra.
 6. **Validar.** Con todas las líneas resueltas, el recuento se valida y genera los ajustes
    de inventario, enlazados al recuento y a cada línea.
 
@@ -56,8 +57,9 @@ genera los ajustes de inventario. Para Odoo Community y Enterprise.
 | Validado | Ajustes de inventario generados |
 | Cancelado | Sin ajustes; los productos quedan liberados |
 
-El recuento avanza solo: pasa a *En conteo* con la primera cantidad, a *En revisión* con
-la última y a *Validado* cuando no queda nada por aprobar.
+El recuento pasa a *En conteo* con la primera cantidad y a *En revisión* cuando quien
+cuenta lo cierra (**Validar** o **Terminar conteo**). Pasa a *Validado* al cerrarlo, si no
+queda nada por resolver, o cuando el supervisor resuelve lo pendiente.
 
 ## App Recuentos
 

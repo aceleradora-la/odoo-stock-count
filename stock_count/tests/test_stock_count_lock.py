@@ -325,6 +325,8 @@ class TestStockCountLock(TransactionCase):
         line.write({"qty_counted": 90.0})
         self.assertEqual(line.qty_theoretical, 90.0, "cargar la primera cantidad inicia el conteo")
         self.assertEqual(line.qty_diff, 0.0)
+        self.assertEqual(count.state, "counting")
+        count.action_finish_count()
         self.assertEqual(count.state, "done")
         self.assertEqual(self._qty(self.screw, self.shelf), 90.0)
 
@@ -371,7 +373,8 @@ class TestStockCountLock(TransactionCase):
         action = count_type.get_stock_count_action()
         self.assertEqual(self.Count.search(action["domain"]), count)
 
-        count.line_ids.write({"qty_counted": 97.0})  # −3 %: se aprueba y valida solo
+        count.line_ids.write({"qty_counted": 97.0})  # −3 %: se aprueba y valida al cerrar
+        count.action_finish_count()
         self.assertEqual(count.state, "done")
         move = count.move_ids
         self.assertEqual(move.picking_type_id, count_type)

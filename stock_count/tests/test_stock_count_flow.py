@@ -284,12 +284,16 @@ class TestStockCountFlow(TransactionCase):
         )
         self.assertEqual(count.state, "counting", "todavía falta una línea")
         self._line(count, self.paint, self.lot_b).write({"qty_counted": 12.0})
-        self.assertEqual(count.state, "review", "la última línea manda a revisión sola")
+        self.assertEqual(count.state, "counting", "cargar la última línea no cierra el recuento")
+        count.action_finish_count()
+        self.assertEqual(count.state, "review")
         roller = self._line(count, self.roller)
         self.assertEqual(roller.state, "recount")
         roller.write({"qty_recount": 41.0})  # +2,5 %: dentro de la tolerancia de 5 %
         self.assertEqual(count.pending_count, 0)
-        self.assertEqual(count.state, "done", "última aprobación: se valida solo")
+        self.assertEqual(count.state, "review", "guardar el segundo conteo tampoco valida")
+        count.action_finish_count()
+        self.assertEqual(count.state, "done")
         self.assertEqual(roller.state, "applied")
         self.assertEqual(self._qty(self.roller, self.shelf), 41.0)
 
@@ -306,6 +310,7 @@ class TestStockCountFlow(TransactionCase):
                 (self.paint, self.lot_b, 9.0),  # −25 % → reconteo
             ],
         )
+        count.action_finish_count()
         self.assertEqual(count.state, "review")
         self.assertEqual(count.counted_count, 4, "las líneas en reconteo están contadas")
         self.assertEqual(count.pending_count, 0)

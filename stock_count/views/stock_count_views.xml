@@ -8,7 +8,7 @@
                 <header>
                     <button name="action_confirm" type="object" string="Confirmar" class="btn-primary" invisible="state != 'draft' or not can_prepare"/>
                     <button name="action_start" type="object" string="Iniciar conteo" class="btn-primary" invisible="state != 'ready'"/>
-                    <button name="action_to_review" type="object" string="Enviar a revisión" class="btn-primary" invisible="state != 'counting'" groups="stock_count.group_stock_count_manager" help="Pasa solo a revisión al cargar la última línea. Usalo si querés revisar antes, omitiendo lo que falta."/>
+                    <button name="action_finish_count" type="object" string="Validar" class="btn-primary" invisible="not can_finish or (state == 'review' and is_manager)" confirm="Se cierra el conteo: lo que esté dentro de la tolerancia se aprueba y, si no queda nada por revisar, se generan los ajustes de inventario. Esta acción no se puede deshacer. ¿Continuar?"/>
                     <button name="action_apply" type="object" string="Validar" class="btn-primary" invisible="state != 'review' or moved_count > 0 or pending_count > 0 or recount_count > 0" groups="stock_count.group_stock_count_manager" confirm="Se van a generar los ajustes de inventario con las cantidades contadas. Esta acción no se puede deshacer. ¿Continuar?"/>
                     <button name="action_apply_force" type="object" string="Validar igualmente" class="btn-warning" invisible="state != 'review' or moved_count == 0 or pending_count > 0 or recount_count > 0" groups="stock_count.group_stock_count_manager" confirm="Hay líneas cuyo stock se movió después del snapshot. Se tomará la cantidad contada como cantidad final. ¿Continuar?"/>
                     <button name="action_approve_within_tolerance" type="object" string="Aprobar dentro de tolerancia" invisible="state != 'review'" groups="stock_count.group_stock_count_manager"/>
@@ -38,6 +38,7 @@
                             <field name="currency_id" invisible="1"/>
                             <field name="is_manager" invisible="1"/>
                             <field name="can_prepare" invisible="1"/>
+                            <field name="can_finish" invisible="1"/>
                             <field name="has_recount" invisible="1"/>
                             <field name="warehouse_id" readonly="state != 'draft' or not can_prepare"/>
                             <field name="picking_type_id" invisible="1"/>

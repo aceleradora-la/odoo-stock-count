@@ -137,7 +137,12 @@ el total en la unidad del producto.
 
 ## Reconteo y aprobación
 
-Cuando se carga la última línea, el recuento pasa a **En revisión** y clasifica cada línea:
+Cargar y guardar cantidades no cierra el recuento. Con todas las líneas contadas, quien
+cuenta lo cierra con **Validar** (formulario) o **Terminar conteo** (app); *Terminar* una
+ubicación cierra solo esa ubicación. Hasta entonces las cantidades se pueden corregir y el
+bloqueo de movimientos sigue activo.
+
+Al cerrarse, el recuento pasa a **En revisión** y clasifica cada línea:
 
 | Diferencia | Resultado |
 |---|---|
@@ -177,8 +182,10 @@ muestra el avance por contador y las líneas para resolver, ordenadas por valor.
 
 ## Validar
 
-Con todas las líneas aprobadas u omitidas el recuento se valida solo; también con el botón
-**Validar**.
+Si al cerrar el conteo todas las líneas quedan aprobadas u omitidas, el recuento se valida
+en ese momento. Si no, se valida cuando el supervisor resuelve la última línea, o con el
+botón **Validar**. Después de un segundo conteo que quedó dentro de la tolerancia, quien
+contó vuelve a tocar **Validar** o **Terminar conteo**.
 
 - Genera los ajustes de inventario con el nombre del recuento como referencia. Los
   movimientos quedan enlazados al recuento y a la línea, y llevan el tipo de operación

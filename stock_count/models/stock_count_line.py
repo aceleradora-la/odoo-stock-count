@@ -527,10 +527,8 @@ class StockCountLine(models.Model):
                     )
                 )
                 super(StockCountLine, auto).write({"state": "approved"})
-            # Cuando se carga la última línea, el recuento pasa solo a revisión.
-            self.count_id._auto_review()
-            # Un reconteo que dejó todo aprobado valida el recuento.
-            self.count_id._try_auto_validate()
+            # Cargar cantidades no cierra el recuento: lo cierra quien cuenta, con
+            # Validar en el formulario o Terminar conteo en la app.
             self.count_id.filtered(
                 lambda count: count.state in ("review", "done")
             )._sync_review_activities()
@@ -1044,6 +1042,9 @@ class StockCountLine(models.Model):
         if location_id:
             counted.append(("location_id", "=", location_id))
         self.search(counted)._immediate_recount()
+        # Terminar una ubicación no cierra el recuento; Terminar conteo, sí.
+        if not location_id:
+            self.env["stock.count"].browse(count_id)._close_if_complete()
         count = self.env["stock.count"].sudo().browse(count_id)
         recount = self.search(self._counter_domain(count_id) + [("state", "=", "recount")])
         remaining = self.search(self._counter_domain(count_id) + [("state", "=", "pending")])
