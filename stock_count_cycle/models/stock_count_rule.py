@@ -253,6 +253,27 @@ class StockCountRule(models.Model):
         vals.update(extra)
         return vals
 
+    @api.model
+    def _remove_generation_tasks(self):
+        """Borra las actividades «Realizar recuento» pendientes que las reglas creaban al
+        generar cada recuento (hasta la versión 1.0). No toca las que agregó una persona."""
+        todo = self.env.ref("mail.mail_activity_data_todo")
+        activities = self.env["mail.activity"].search(
+            [("res_model", "=", "stock.count"), ("activity_type_id", "=", todo.id)]
+        )
+        counts = self.env["stock.count"].browse(activities.mapped("res_id")).exists()
+        generated = {
+            count.id: self.env._("Realizar recuento %s", count.name)
+            for count in counts
+            if count.rule_id
+        }
+        tasks = activities.filtered(
+            lambda act: act.res_id in generated and act.summary == generated[act.res_id]
+        )
+        removed = len(tasks)
+        tasks.unlink()
+        return removed
+
     def _create_count(self, locations, include_children, origin, **extra):
         self.ensure_one()
         Count = self.env["stock.count"].with_company(self.company_id)

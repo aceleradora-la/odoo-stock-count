@@ -130,6 +130,30 @@ class TestStockCountCycle(TransactionCase):
     # ------------------------------------------------------------------
     # Periódico
     # ------------------------------------------------------------------
+    def test_upgrade_removes_only_the_tasks_the_rules_created(self):
+        count = self._rule()._run()
+        manual = self.env["stock.count"].create(
+            {
+                "warehouse_id": self.warehouse.id,
+                "location_ids": [(6, 0, self.shelf.ids)],
+                "user_id": self.supervisor.id,
+            }
+        )
+        old = count.activity_schedule(
+            "mail.mail_activity_data_todo",
+            summary=self.env._("Realizar recuento %s", count.name),
+            user_id=self.supervisor.id,
+        )
+        own = count.activity_schedule("mail.mail_activity_data_todo", summary="Avisar al depósito")
+        by_hand = manual.activity_schedule(
+            "mail.mail_activity_data_todo",
+            summary=self.env._("Realizar recuento %s", manual.name),
+        )
+        self.assertEqual(self.env["stock.count.rule"]._remove_generation_tasks(), 1)
+        self.assertFalse(old.exists())
+        self.assertTrue(own.exists())
+        self.assertTrue(by_hand.exists(), "un recuento sin regla no se toca")
+
     def test_periodic_creates_count_without_tasks_once_per_period(self):
         rule = self._rule(period_days=7, planning_days=2)
         counts = rule._run()
