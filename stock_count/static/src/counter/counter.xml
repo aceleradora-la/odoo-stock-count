@@ -64,7 +64,7 @@
             <div class="o_sc_body">
                 <div t-if="state.loading" class="o_sc_empty"><i class="fa fa-circle-o-notch fa-spin me-1"/> Cargando…</div>
                 <div t-elif="!state.counts.length" class="o_sc_empty">
-                    <t t-if="state.online">No hay recuentos para contar. Cuando el supervisor confirme uno donde sos contador, aparece acá.</t>
+                    <t t-if="state.online">No hay recuentos para contar. Cuando se confirme uno donde sos contador, aparece acá.</t>
                     <t t-else="">Sin conexión y sin recuentos guardados en el teléfono. Abrí la app con señal antes de entrar al depósito.</t>
                 </div>
                 <t t-foreach="state.counts" t-as="rec" t-key="rec.id">

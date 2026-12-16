@@ -8,14 +8,18 @@
         <field name="path">recuentos</field>
     </record>
 
-    <!-- App aparte en el inicio de Odoo para quien cuenta. El supervisor administra los
-         recuentos desde Inventario › Operaciones › Recuentos. -->
+    <!-- App aparte en el inicio de Odoo para quien cuenta, con la lista de recuentos para
+         crearlos e iniciarlos sin permisos de Inventario. El supervisor los administra
+         desde Inventario › Operaciones › Recuentos. -->
     <menuitem id="menu_stock_count_app_root"
               name="Recuentos"
               sequence="36"
               action="action_stock_count_counter"
               groups="stock_count.group_stock_count_user"
               web_icon="stock_count,static/description/icon.svg"/>
+
+    <menuitem id="menu_stock_count_app_counter" name="Contar" parent="menu_stock_count_app_root" action="action_stock_count_counter" sequence="10"/>
+    <menuitem id="menu_stock_count_app_counts" name="Recuentos" parent="menu_stock_count_app_root" action="stock_count_action" sequence="20"/>
 
     <menuitem id="menu_stock_count_root" name="Recuentos" parent="stock.menu_stock_warehouse_mgmt" sequence="35" groups="stock_count.group_stock_count_user"/>
     <menuitem id="menu_stock_count" name="Recuentos" parent="menu_stock_count_root" action="stock_count_action" sequence="10"/>

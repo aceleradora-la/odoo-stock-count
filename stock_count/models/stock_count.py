@@ -1,7 +1,7 @@
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError, UserError
 from odoo.tools import float_compare, float_is_zero
-from odoo.tools.misc import formatLang
+from odoo.tools.misc import clean_context, formatLang
 
 from .res_company import LOCK_MODES
 
@@ -14,6 +14,24 @@ STATES = [
     ("cancel", "Cancelado"),
 ]
 ACTIVE_STATES = ("ready", "counting", "review")
+
+# Lo que define un contador en los recuentos que crea. Umbrales, tolerancia y bloqueo
+# salen de la configuración; el resto del documento lo maneja el supervisor.
+COUNTER_COUNT_FIELDS = {
+    "warehouse_id",
+    "location_ids",
+    "include_children",
+    "scope",
+    "product_ids",
+    "categ_id",
+    "lot_ids",
+    "include_zero_quants",
+    "user_id",
+    "counter_ids",
+    "date_planned",
+    "origin",
+    "note",
+}
 
 
 class StockCount(models.Model):
@@ -103,7 +121,7 @@ class StockCount(models.Model):
     user_id = fields.Many2one(
         "res.users",
         string="Supervisor",
-        default=lambda self: self.env.user,
+        default=lambda self: self._default_user_id(),
         tracking=True,
         domain=lambda self: [
             ("all_group_ids", "in", self.env.ref("stock_count.group_stock_count_manager").id)
@@ -115,6 +133,7 @@ class StockCount(models.Model):
         "count_id",
         "user_id",
         string="Contadores",
+        default=lambda self: self.env.user if self._is_counter_user() else False,
         domain=lambda self: [
             ("all_group_ids", "in", self.env.ref("stock_count.group_stock_count_user").id)
         ],
@@ -209,6 +228,11 @@ class StockCount(models.Model):
     move_count = fields.Integer(compute="_compute_move_count")
     currency_id = fields.Many2one(related="company_id.currency_id")
     is_manager = fields.Boolean(compute="_compute_is_manager")
+    can_prepare = fields.Boolean(
+        compute="_compute_can_prepare",
+        help="El usuario puede definir y confirmar el recuento: el supervisor, cualquiera; "
+        "un contador, los que creó.",
+    )
 
     # ------------------------------------------------------------------
     # Defaults y cómputos
@@ -226,6 +250,28 @@ class StockCount(models.Model):
         return self.env["stock.warehouse"].search(
             [("company_id", "=", self.env.company.id)], limit=1
         )
+
+    def _is_counter_user(self):
+        """Usuario que no es supervisor ni superusuario: solo prepara sus recuentos."""
+        return not self.env.su and not self.env.user.has_group(
+            "stock_count.group_stock_count_manager"
+        )
+
+    @api.model
+    def _default_user_id(self):
+        """El supervisor es quien crea el recuento. Si lo crea un contador, el del último
+        recuento en el que participó."""
+        if not self._is_counter_user():
+            return self.env.user
+        last = self.search(
+            [("user_id", "!=", False), ("company_id", "=", self.env.company.id)],
+            order="id desc",
+            limit=1,
+        )
+        supervisor = last.user_id
+        if supervisor.active and supervisor.has_group("stock_count.group_stock_count_manager"):
+            return supervisor
+        return self.env["res.users"]
 
     @api.depends(
         "line_ids.state",
@@ -284,6 +330,13 @@ class StockCount(models.Model):
         for count in self:
             count.is_manager = is_manager
 
+    @api.depends_context("uid")
+    def _compute_can_prepare(self):
+        is_manager = self.env.user.has_group("stock_count.group_stock_count_manager")
+        for count in self:
+            saved = count._origin
+            count.can_prepare = is_manager or not saved or saved.create_uid == self.env.user
+
     @api.depends("move_ids")
     def _compute_move_count(self):
         for count in self:
@@ -313,6 +366,11 @@ class StockCount(models.Model):
     # ------------------------------------------------------------------
     @api.model_create_multi
     def create(self, vals_list):
+        if self._is_counter_user():
+            # Sin los default_* del contexto: los umbrales, el bloqueo y el estado son
+            # siempre los de la configuración.
+            self = self.with_context(clean_context(self.env.context))
+            vals_list = [self._prepare_counter_vals(vals) for vals in vals_list]
         for vals in vals_list:
             if vals.get("name", "/") == "/":
                 company_id = vals.get("company_id") or self.env.company.id
@@ -321,6 +379,55 @@ class StockCount(models.Model):
                     or "/"
                 )
         return super().create(vals_list)
+
+    def write(self, vals):
+        if self._is_counter_user():
+            vals = self._check_counter_write(vals)
+        return super().write(vals)
+
+    def _prepare_counter_vals(self, vals):
+        """Valores de un recuento creado por un contador, que siempre queda como contador."""
+        allowed = COUNTER_COUNT_FIELDS | {"company_id"}
+        vals = {name: value for name, value in vals.items() if name in allowed}
+        vals["counter_ids"] = [
+            *(vals.get("counter_ids") or []),
+            Command.link(self.env.user.id),
+        ]
+        return vals
+
+    def _check_counter_write(self, vals):
+        """Un contador modifica los recuentos que creó mientras están en borrador. En los
+        demás solo carga cantidades, con los controles propios de cada línea."""
+        names = set(vals)
+        if "line_ids" in vals:
+            names.discard("line_ids")
+            if any(command[0] != Command.UPDATE for command in vals["line_ids"]):
+                raise AccessError(
+                    self.env._("Un contador no puede agregar ni quitar líneas del recuento.")
+                )
+        if not names:
+            return vals
+        forbidden = names - COUNTER_COUNT_FIELDS
+        if forbidden:
+            raise AccessError(
+                self.env._(
+                    "Solo un supervisor de recuentos puede cambiar: %s.",
+                    ", ".join(sorted(forbidden)),
+                )
+            )
+        if any(count.state != "draft" or not count.can_prepare for count in self):
+            raise AccessError(
+                self.env._(
+                    "Un contador solo puede modificar los recuentos que creó, mientras están "
+                    "en borrador."
+                )
+            )
+        if "counter_ids" in vals:
+            vals = dict(
+                vals,
+                counter_ids=[*(vals["counter_ids"] or []), Command.link(self.env.user.id)],
+            )
+        return vals
 
     def unlink(self):
         if any(count.state not in ("draft", "cancel") for count in self):
@@ -575,6 +682,25 @@ class StockCount(models.Model):
                     )
                 )
 
+    def _with_counter_rights(self, own_states=None):
+        """Recuentos listos para una acción que también hace un contador.
+
+        Para un supervisor no cambia nada. Para un contador valida que pueda hacerla y
+        devuelve los recuentos con sudo: no tiene permisos sobre las líneas ni los quants.
+        Con `own_states`, solo vale en los recuentos que creó y en esos estados."""
+        if not self._is_counter_user():
+            return self
+        self.check_access("read")
+        for count in self:
+            if own_states and (not count.can_prepare or count.state not in own_states):
+                raise UserError(
+                    self.env._(
+                        "%s: esta acción la tiene que hacer un supervisor de recuentos.",
+                        count.name,
+                    )
+                )
+        return self.sudo()
+
     # ------------------------------------------------------------------
     # Transiciones
     # ------------------------------------------------------------------
@@ -582,7 +708,14 @@ class StockCount(models.Model):
         """Borrador → Confirmado: genera las líneas para repartirlas e imprimir la hoja.
         El teórico definitivo y el bloqueo de movimientos llegan al iniciar el conteo."""
         self._check_state(("draft",), self.env._("confirmar"))
-        for count in self:
+        by_counter = self._is_counter_user()
+        for count in self._with_counter_rights(own_states=("draft",)):
+            if by_counter and not (
+                count.user_id and count.user_id.has_group("stock_count.group_stock_count_manager")
+            ):
+                raise UserError(
+                    self.env._("Elegí el supervisor que va a revisar y aprobar el recuento.")
+                )
             if not count.location_ids:
                 raise UserError(self.env._("Elegí al menos una ubicación a contar."))
             if count.scope == "products" and not count.product_ids:
@@ -602,7 +735,7 @@ class StockCount(models.Model):
                 )
             count._check_no_overlapping_count(vals_list)
             count.line_ids.unlink()
-            lines = self.env["stock.count.line"].create(vals_list)
+            lines = count.env["stock.count.line"].create(vals_list)
             count.write({"state": "ready"})
             count.message_post(
                 subtype_xmlid="mail.mt_note",
@@ -617,7 +750,7 @@ class StockCount(models.Model):
     def action_start(self):
         """Confirmado → En conteo: toma el teórico de este momento y empieza el bloqueo."""
         self._check_state(("ready",), self.env._("iniciar"))
-        for count in self:
+        for count in self._with_counter_rights():
             updated, added, removed = count._refresh_snapshot()
             count.write({"state": "counting", "date_start": fields.Datetime.now()})
             count.message_post(
@@ -1094,20 +1227,22 @@ class StockCount(models.Model):
 
     def action_cancel(self):
         self._check_state(("draft",) + ACTIVE_STATES, self.env._("cancelar"))
-        for count in self:
+        counts = self._with_counter_rights(own_states=("draft", "ready"))
+        for count in counts:
             count._release_quants()
-        self.write({"state": "cancel"})
-        self._sync_review_activities()
+        counts.write({"state": "cancel"})
+        counts._sync_review_activities()
         return True
 
     def action_draft(self):
         """Vuelve a borrador (desde Confirmado o Cancelado) descartando las líneas."""
         self._check_state(("ready", "cancel"), self.env._("volver a borrador"))
-        for count in self:
+        counts = self._with_counter_rights(own_states=("ready",))
+        for count in counts:
             count._release_quants()
             count.line_ids.unlink()
-        self.write({"state": "draft", "date_start": False, "date_end": False})
-        self._sync_review_activities()
+        counts.write({"state": "draft", "date_start": False, "date_end": False})
+        counts._sync_review_activities()
         return True
 
     def _add_unexpected_line(self, product, location, lot=None, quantity=0.0, **extra):

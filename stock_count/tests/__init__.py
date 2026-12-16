@@ -10,3 +10,4 @@ from . import test_stock_count_packs
 from . import test_stock_count_supervisor
 from . import test_stock_count_dashboard
 from . import test_stock_count_zero
+from . import test_stock_count_counter

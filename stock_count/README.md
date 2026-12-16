@@ -8,6 +8,7 @@ celular. Vista general e instalación en el [README del repositorio](../README.m
 | Menú | Para qué |
 |---|---|
 | App **Recuentos** (menú principal) | Contar y supervisar desde el celular o el escritorio |
+| App Recuentos › **Recuentos** | Crear, confirmar e iniciar recuentos, también sin permisos de Inventario |
 | Inventario › Operaciones › Recuentos › **Recuentos** | Crear, confirmar, revisar y validar recuentos |
 | Inventario › Operaciones › Recuentos › **Contar** | La misma app, desde Inventario |
 | Inventario › Operaciones › Recuentos › **Mis líneas de conteo** | Lista de las líneas del usuario, para cargar desde el escritorio |
@@ -18,10 +19,22 @@ celular. Vista general e instalación en el [README del repositorio](../README.m
 
 ## Usuarios
 
-- **Contador.** Ve los recuentos donde figura como contador y carga cantidades, motivo y
-  comentario en sus líneas.
-- **Supervisor.** Crea, confirma, reparte, revisa, aprueba y valida recuentos. Incluye
-  Inventario / Usuario. Inventario / Administrador incluye Supervisor.
+| Acción | Contador | Supervisor |
+|---|---|---|
+| Ver recuentos | Donde figura como contador | Todos |
+| Crear, modificar en borrador y confirmar | Los que creó | Todos |
+| Volver a borrador y cancelar | Los que creó, antes de iniciar | Todos |
+| Iniciar conteo e imprimir la hoja de conteo | Donde figura como contador | Todos |
+| Cargar cantidades, motivo y comentario | En sus líneas | En todas |
+| Umbrales, tolerancia, bloqueo y reparto de líneas | No | Sí |
+| Aprobar, pedir reconteo, omitir y validar | No | Sí |
+
+El recuento que crea un contador lo deja a él como contador y toma los umbrales y el bloqueo
+de los ajustes de Inventario. Para confirmarlo tiene que tener un supervisor: viene propuesto
+el del último recuento en el que participó.
+
+El grupo Supervisor incluye Inventario / Usuario. Inventario / Administrador incluye
+Supervisor. Contador no da permisos de Inventario.
 
 ## Crear y confirmar
 

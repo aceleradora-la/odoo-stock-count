@@ -91,7 +91,8 @@ Inventario › Configuración › Ajustes › **Recuento de inventario**:
 
 Otros puntos de configuración:
 
-- **Usuarios.** Grupos *Contador* y *Supervisor* en la ficha del usuario.
+- **Usuarios.** Grupos *Contador* (crea, inicia, imprime y cuenta) y *Supervisor* (además
+  reparte, aprueba y valida) en la ficha del usuario.
 - **Motivos de diferencia.** Inventario › Configuración › Motivos de diferencia.
 - **Unidades de recuento.** En el producto, para contarlo en pallets, cajas o packs.
 - **Umbrales y bloqueo por categoría o producto.** En la categoría de producto o en el
