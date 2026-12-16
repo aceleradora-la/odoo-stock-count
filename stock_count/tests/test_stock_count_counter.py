@@ -112,6 +112,14 @@ class TestStockCountCounter(Phase3Common, TransactionCase):
         result = Line.counter_finish(count.id, False, False)
         self.assertEqual(result["state"], "done")
 
+    def test_the_supervisor_is_not_told_until_there_is_something_to_approve(self):
+        count = self._counter_count()
+        count.action_confirm()
+        sudo = count.sudo()
+        self.assertFalse(sudo.activity_ids)
+        self.assertNotIn("user_notification", sudo.message_ids.mapped("message_type"))
+        self.assertIn(self.supervisor.partner_id, sudo.message_partner_ids)
+
     def test_counter_starts_a_count_of_the_supervisor(self):
         count = self._create_count()
         as_counter = count.with_user(self.counter)

@@ -20,8 +20,8 @@ class StockCountRule(models.Model):
     """Regla de conteo cíclico.
 
     Decide cuándo hay que contar qué, crea el recuento en borrador (o lo confirma
-    si así se configuró) y le deja al supervisor una actividad con la fecha
-    planificada, así la tarea le llega sola.
+    si así se configuró). No le crea tareas al supervisor: se le avisa recién cuando el
+    recuento tiene líneas para aprobar.
     """
 
     _name = "stock.count.rule"
@@ -119,7 +119,7 @@ class StockCountRule(models.Model):
         domain=lambda self: [
             ("all_group_ids", "in", self.env.ref("stock_count.group_stock_count_manager").id)
         ],
-        help="Recibe la actividad 'Realizar recuento' y queda como supervisor del recuento.",
+        help="Queda como supervisor del recuento. Se le avisa cuando hay líneas para aprobar.",
     )
     counter_ids = fields.Many2many(
         "res.users",
@@ -267,17 +267,6 @@ class StockCountRule(models.Model):
                 type=dict(RULE_TYPES)[self.rule_type],
                 origin=origin,
             ),
-        )
-        count.activity_schedule(
-            "mail.mail_activity_data_todo",
-            date_deadline=fields.Date.to_date(count.date_planned),
-            summary=self.env._("Realizar recuento %s", count.name),
-            note=self.env._(
-                "Recuento generado por la regla %(rule)s. Ubicaciones: %(locations)s.",
-                rule=self.name,
-                locations=", ".join(locations.mapped("complete_name")),
-            ),
-            user_id=self.user_id.id,
         )
         if self.auto_confirm:
             try:

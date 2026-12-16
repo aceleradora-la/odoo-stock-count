@@ -98,7 +98,7 @@
         <field name="search_view_id" ref="stock_count_rule_view_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Definí la primera regla de conteo cíclico</p>
-            <p>Cada regla crea recuentos sola: cada N días, cuando una ubicación movió mucho valor, cuando su precisión cae, o cuando un producto llega a cero. El supervisor recibe la tarea como actividad.</p>
+            <p>Cada regla crea recuentos sola: cada N días, cuando una ubicación movió mucho valor, cuando su precisión cae, o cuando un producto llega a cero. Al supervisor se le avisa cuando hay líneas para aprobar.</p>
         </field>
     </record>
 

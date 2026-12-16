@@ -130,7 +130,7 @@ class TestStockCountCycle(TransactionCase):
     # ------------------------------------------------------------------
     # Periódico
     # ------------------------------------------------------------------
-    def test_periodic_creates_count_with_activity_once_per_period(self):
+    def test_periodic_creates_count_without_tasks_once_per_period(self):
         rule = self._rule(period_days=7, planning_days=2)
         counts = rule._run()
         self.assertEqual(len(counts), 1)
@@ -145,11 +145,8 @@ class TestStockCountCycle(TransactionCase):
         # date_planned se calcula en UTC: comparar con la fecha UTC, no con la local
         expected_date = fields.Date.to_date(fields.Datetime.now()) + timedelta(days=2)
         self.assertEqual(fields.Date.to_date(count.date_planned), expected_date)
-        activity = count.activity_ids
-        self.assertEqual(len(activity), 1)
-        self.assertEqual(activity.user_id, self.supervisor)
-        self.assertEqual(activity.date_deadline, expected_date)
-        self.assertIn(count.name, activity.summary)
+        self.assertFalse(count.activity_ids, "al generar no le deja tareas al supervisor")
+        self.assertNotIn("user_notification", count.message_ids.mapped("message_type"))
         self.assertEqual(rule.next_date, fields.Date.context_today(rule) + timedelta(days=7))
         self.assertTrue(rule.last_run)
 
@@ -259,7 +256,7 @@ class TestStockCountCycle(TransactionCase):
         self.assertEqual(len(count.line_ids), 1)
         self.assertEqual(count.line_ids.qty_theoretical, 0.0)
         self.assertIn("Confirmación de cero", count.origin)
-        self.assertTrue(count.activity_ids)
+        self.assertFalse(count.activity_ids)
         # Otra ubicación fuera de la regla no dispara
         self._deliver(self.screw, 500.0, self.other_shelf)
         self.assertEqual(len(rule.count_ids), 1)

@@ -1,6 +1,6 @@
 # Recuento de inventario: conteo cíclico (`stock_count_cycle`)
 
-Reglas que crean recuentos automáticamente y asignan la tarea al supervisor. Requiere
+Reglas que crean recuentos automáticamente y asignan el supervisor. Requiere
 [`stock_count`](../stock_count/README.md).
 
 Menú: Inventario › Configuración › **Reglas de conteo cíclico**.
@@ -31,8 +31,9 @@ sobre la misma ubicación.
 
 ## Qué recibe el supervisor
 
-Cada recuento creado le genera la actividad **Realizar recuento**, con vencimiento en la
-fecha planificada. La regla muestra sus recuentos generados y la última ejecución.
+Al generar el recuento no recibe tareas ni avisos. Le llega la actividad *Aprobar
+recuento* cuando hay líneas para aprobar. Los recuentos generados se ven en la lista de
+Recuentos y en la regla, que también muestra la última ejecución.
 
 ## Ejecución
 

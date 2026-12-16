@@ -861,6 +861,11 @@ class StockCount(models.Model):
     # ------------------------------------------------------------------
     # Avisos: quién tiene que actuar
     # ------------------------------------------------------------------
+    def _message_auto_subscribe_notify(self, partner_ids, template):
+        """Sin aviso de «te asignaron»: al supervisor se le avisa solo cuando hay algo
+        para aprobar. Sigue quedando como seguidor del recuento."""
+        return
+
     def _sync_review_activities(self):
         """Deja una actividad a quien tiene que actuar y cierra las que ya no aplican.
 
